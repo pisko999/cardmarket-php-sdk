@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pisko\CardMarket\Resources\StockManagement;
 
 use Pisko\CardMarket\Entities\ArticleBaseEntity;
+use Pisko\CardMarket\Entities\ArticlesBaseEntity;
 use Pisko\CardMarket\Resources\HttpCaller;
 
 /**
@@ -79,6 +80,34 @@ final class StockResource extends HttpCaller
         $article = new ArticleBaseEntity(['idArticle' => $articleId, 'amount' => $stock]);
 
         return $this->put('/stock/decrease', $article);
+    }
+
+    /**
+     * Increase stock for many articles in a single request (PUT /stock/increase).
+     *
+     * @param array<int, array{idArticle:int, amount:int}> $items
+     *
+     * @throws \Exception
+     *
+     * @return array The Article/failed lists as returned by the API.
+     */
+    public function increaseStockMany(array $items): array
+    {
+        return $this->put('/stock/increase', new ArticlesBaseEntity($items));
+    }
+
+    /**
+     * Decrease stock for many articles in a single request (PUT /stock/decrease).
+     *
+     * @param array<int, array{idArticle:int, amount:int}> $items
+     *
+     * @throws \Exception
+     *
+     * @return array The Article/failed lists as returned by the API.
+     */
+    public function decreaseStockMany(array $items): array
+    {
+        return $this->put('/stock/decrease', new ArticlesBaseEntity($items));
     }
 
     /**
