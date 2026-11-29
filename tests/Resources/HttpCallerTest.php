@@ -62,6 +62,52 @@ final class HttpCallerTest extends TestCase
         $abtractHttpCaller->get('/fake');
     }
 
+    public function testBadRequestWithoutContentTypeHeader()
+    {
+        $abtractHttpCaller = $this->setAbstracthttpCallerWithCustomMockResponse(
+            new MockResponse('plain bad request', [
+            'http_code' => 400,
+          ]),
+        );
+
+        $this->expectException(HttpClientException::class);
+        $this->expectExceptionCode(400);
+        $this->expectExceptionMessage("The parameters passed to the API were invalid. Check your inputs!\n\nplain bad request");
+        $abtractHttpCaller->get('/fake');
+    }
+
+    public function testBadRequestWithJsonContentTypeAndCharset()
+    {
+        $abtractHttpCaller = $this->setAbstracthttpCallerWithCustomMockResponse(
+            new MockResponse('{"message": "invalid idArticle"}', [
+            'http_code' => 400,
+            'response_headers' => [
+              'Content-Type' => 'application/json; charset=utf-8',
+            ],
+          ]),
+        );
+
+        $this->expectException(HttpClientException::class);
+        $this->expectExceptionMessage("The parameters passed to the API were invalid. Check your inputs!\n\ninvalid idArticle");
+        $abtractHttpCaller->get('/fake');
+    }
+
+    public function testBadRequestWithJsonContentTypeButUnreadableBody()
+    {
+        $abtractHttpCaller = $this->setAbstracthttpCallerWithCustomMockResponse(
+            new MockResponse('<html>bad gateway</html>', [
+            'http_code' => 400,
+            'response_headers' => [
+              'Content-Type' => 'application/json',
+            ],
+          ]),
+        );
+
+        $this->expectException(HttpClientException::class);
+        $this->expectExceptionMessage("The parameters passed to the API were invalid. Check your inputs!\n\nUnknown");
+        $abtractHttpCaller->get('/fake');
+    }
+
     public function testExpectBadRequestException()
     {
         $abtractHttpCaller = $this->setAbstracthttpCallerWithCustomMockResponse(
