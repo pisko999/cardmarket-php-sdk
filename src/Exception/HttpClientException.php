@@ -31,11 +31,17 @@ final class HttpClientException extends \RuntimeException implements CardMarketE
     {
         $body = $response->getContent(false);
 
-        if ($response->getHeaders(false)['content-type'][0] !== 'application/json') {
+        // A 400 without (or with a parameterised) Content-Type must still end
+        // up as an HttpClientException: the header may be missing (proxy,
+        // empty body) or carry a charset ("application/json; charset=utf-8").
+        $contentType = $response->getHeaders(false)['content-type'][0] ?? '';
+        $mediaType = strtolower(trim(explode(';', $contentType)[0]));
+
+        if ($mediaType !== 'application/json') {
             $message = $body;
         } else {
-            $body = json_decode($body, true);
-            $message = $body['message'] ?? 'Unknown';
+            $decoded = json_decode($body, true);
+            $message = is_array($decoded) && is_string($decoded['message'] ?? null) ? $decoded['message'] : 'Unknown';
         }
 
         $message = sprintf("The parameters passed to the API were invalid. Check your inputs!\n\n%s", $message);
